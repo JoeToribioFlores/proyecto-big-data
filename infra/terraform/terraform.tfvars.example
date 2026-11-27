@@ -1,0 +1,4 @@
+region              = "us-east-1"
+email_alertas_costo = "tu_correo@upao.edu.pe"
+hash_salt           = "cambia-esto-por-una-frase-larga-y-secreta"
+# glue_workers = 2
