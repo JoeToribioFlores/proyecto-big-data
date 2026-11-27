@@ -1,0 +1,23 @@
+# datos (no se versionan; ver README)
+lake/
+lake_sample/
+_work_extract/
+/*.pcap
+/data.zip
+/data/
+/service-names-port-numbers.csv
+# python
+__pycache__/
+.venv/
+*.pyc
+.ipynb_checkpoints/
+# terraform
+infra/terraform/.terraform/
+infra/terraform/build/
+infra/terraform/*.tfstate*
+infra/terraform/terraform.tfvars
+infra/terraform/.terraform.lock.hcl
+# spark
+spark-warehouse/
+metastore_db/
+derby.log
