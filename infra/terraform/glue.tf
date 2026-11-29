@@ -15,17 +15,18 @@ resource "aws_s3_object" "libs" {
 
 locals {
   jobs = {
-    "01_bronze_packets" = { workers = var.glue_workers, timeout = 30, args = {} }
-    "02_silver_flows"   = { workers = var.glue_workers, timeout = 30, args = {} }
-    "03_gold_model"     = { workers = var.glue_workers, timeout = 20, args = { "--hash_salt_param" = aws_ssm_parameter.hash_salt.name } }
-    "04_preparar_datos"       = { workers = var.glue_workers, timeout = 15, args = {} }
-    "04a_regresion_logistica" = { workers = var.glue_workers, timeout = 30, args = {} }
-    "04b_random_forest"       = { workers = var.glue_workers, timeout = 30, args = {} }
-    "04c_gbt"                 = { workers = var.glue_workers, timeout = 30, args = {} }
-    "04d_seleccion_modelo"    = { workers = var.glue_workers, timeout = 15, args = {} }
-    "05_kpis"           = { workers = var.glue_workers, timeout = 15, args = {} }
-    "07_optimization"   = { workers = var.glue_workers, timeout = 30, args = {} }
-    "08_scalability"    = { workers = var.glue_workers_escalabilidad, timeout = 120, args = { "--factors" = "1,10,100" } }
+    "01_bronze_packets" = { workers = var.glue_workers, timeout = 30, args = {}, concurrencia = 1 }
+    "02_silver_flows"   = { workers = var.glue_workers, timeout = 30, args = {}, concurrencia = 1 }
+    "03_gold_model"     = { workers = var.glue_workers, timeout = 20, args = { "--hash_salt_param" = aws_ssm_parameter.hash_salt.name }, concurrencia = 1 }
+    "04_preparar_datos"       = { workers = var.glue_workers, timeout = 15, args = {}, concurrencia = 1 }
+    "04a_regresion_logistica" = { workers = var.glue_workers, timeout = 30, args = {}, concurrencia = 1 }
+    "04b_random_forest"       = { workers = var.glue_workers, timeout = 30, args = {}, concurrencia = 1 }
+    "04c_gbt"                 = { workers = var.glue_workers, timeout = 30, args = {}, concurrencia = 1 }
+    "04d_seleccion_modelo"    = { workers = var.glue_workers, timeout = 15, args = {}, concurrencia = 1 }
+    "05_kpis"           = { workers = var.glue_workers, timeout = 15, args = {}, concurrencia = 1 }
+    "07_optimization"   = { workers = var.glue_workers, timeout = 30, args = {}, concurrencia = 1 }
+    "08_scalability"    = { workers = var.glue_workers_escalabilidad, timeout = 120, args = { "--factors" = "1,10,100" }, concurrencia = 1 }
+    "09_inferencia"     = { workers = var.glue_workers, timeout = 20, args = {}, concurrencia = 3 }
   }
 }
 
@@ -59,7 +60,7 @@ resource "aws_glue_job" "job" {
   }
 
   execution_property {
-    max_concurrent_runs = 1
+    max_concurrent_runs = each.value.concurrencia
   }
 
   default_arguments = merge({

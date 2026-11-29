@@ -60,6 +60,39 @@ resource "aws_s3_bucket_lifecycle_configuration" "lake" {
   }
 
   rule {
+    id     = "app-subidas-temporales"
+    status = "Enabled"
+    filter {
+      prefix = "lake/uploads/"
+    }
+    expiration {
+      days = 1
+    }
+  }
+
+  rule {
+    id     = "app-resultados-temporales"
+    status = "Enabled"
+    filter {
+      prefix = "lake/resultados/"
+    }
+    expiration {
+      days = 1
+    }
+  }
+
+  rule {
+    id     = "app-inferencia-temporal"
+    status = "Enabled"
+    filter {
+      prefix = "lake/inferencia/"
+    }
+    expiration {
+      days = 1
+    }
+  }
+
+  rule {
     id     = "raw-a-acceso-infrecuente"
     status = "Enabled"
     filter {
