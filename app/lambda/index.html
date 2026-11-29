@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detección de botnets en capturas de red · Proyecto Big Data CANVIA</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --tinta:#1d2733; --suave:#5b6775; --linea:#dfe4ea; --fondo:#f5f7f9; --azul:#1f5f99; --verde:#1e7b55;
+          --ambar:#b7791f; --rojo:#b8402f; --tarjeta:#ffffff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--tinta); background:var(--fondo); line-height:1.5; }
+  header { background:#15212e; color:#fff; padding:28px 0 24px; }
+  .contenedor { max-width:1120px; margin:0 auto; padding:0 20px; }
+  header h1 { margin:0 0 6px; font-size:26px; font-weight:600; }
+  header p { margin:0; color:#c5d0dc; max-width:820px; }
+  .pasos { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; font-size:13px; }
+  .pasos span { background:#22344a; color:#dce6f0; padding:4px 10px; border-radius:14px; }
+  main { padding:24px 0 48px; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--linea); border-radius:10px; padding:22px; margin-bottom:20px; }
+  h2 { font-size:19px; margin:0 0 14px; }
+  h3 { font-size:15px; margin:18px 0 8px; color:var(--suave); text-transform:uppercase; letter-spacing:.04em; }
+  .zona { border:2px dashed #b9c4d0; border-radius:10px; padding:34px; text-align:center; background:#fafbfc; cursor:pointer; transition:.15s; }
+  .zona.activa { border-color:var(--azul); background:#eef4fa; }
+  .zona strong { display:block; font-size:17px; margin-bottom:4px; }
+  .zona small { color:var(--suave); }
+  button { background:var(--azul); color:#fff; border:0; border-radius:8px; padding:11px 22px; font-size:15px; cursor:pointer; }
+  button:disabled { background:#9fb2c6; cursor:not-allowed; }
+  .fila { display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-top:16px; }
+  .ejemplos a { margin-right:14px; color:var(--azul); }
+  .nota { color:var(--suave); font-size:13px; }
+  .oculto { display:none; }
+  .progreso li { margin:6px 0; color:var(--suave); }
+  .progreso li.hecho { color:var(--verde); }
+  .progreso li.actual { color:var(--tinta); font-weight:600; }
+  .barra { height:8px; background:#e6ebf0; border-radius:4px; overflow:hidden; margin:10px 0; }
+  .barra div { height:100%; width:0; background:var(--azul); transition:width .3s; }
+  .veredicto { border-radius:10px; padding:20px 22px; margin-bottom:16px; color:#fff; }
+  .veredicto h2 { margin:0 0 6px; font-size:22px; }
+  .veredicto p { margin:0; }
+  .v-limpio { background:var(--verde); } .v-sospechoso { background:var(--ambar); } .v-anomalo { background:var(--rojo); }
+  .confianza { padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:16px; border:1px solid var(--linea); background:#fff; }
+  .confianza b { text-transform:uppercase; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+  .kpi { border:1px solid var(--linea); border-radius:8px; padding:12px 14px; background:#fff; }
+  .kpi span { display:block; color:var(--suave); font-size:12.5px; }
+  .kpi strong { font-size:24px; font-weight:600; }
+  .kpi.alerta strong { color:var(--rojo); }
+  .graficos { display:grid; grid-template-columns:2fr 1fr; gap:16px; }
+  @media (max-width:800px) { .graficos { grid-template-columns:1fr; } }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th { text-align:left; background:#f0f3f6; padding:7px 8px; font-weight:600; border-bottom:1px solid var(--linea); }
+  td { padding:7px 8px; border-bottom:1px solid #eef1f4; vertical-align:top; }
+  tr.anom td:first-child { border-left:3px solid var(--rojo); }
+  .mono { font-family: Consolas, "SFMono-Regular", monospace; font-size:12.5px; }
+  .prob { font-weight:600; }
+  .chip { display:inline-block; font-size:11.5px; padding:1px 7px; border-radius:10px; background:#fde8e4; color:var(--rojo); margin:1px 2px 1px 0; }
+  .chip.gris { background:#eef1f4; color:var(--suave); }
+  ul.motivos { margin:4px 0 0; padding-left:18px; color:var(--suave); font-size:12.5px; }
+  .tabla-scroll { overflow-x:auto; }
+  .error { background:#fdecea; color:var(--rojo); border:1px solid #f3c2bb; padding:14px; border-radius:8px; }
+  footer { color:var(--suave); font-size:12.5px; padding:20px 0 40px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="contenedor">
+    <h1>Detección de tráfico botnet en capturas de red</h1>
+    <p>Suba una captura de red y el sistema la procesa con el mismo pipeline de Big Data del proyecto en AWS
+       (S3 + Glue + Spark MLlib). Al terminar verá si contiene comportamiento compatible con una botnet,
+       qué hosts y conexiones son sospechosos y por qué.</p>
+    <div class="pasos"><span>1. Subida a S3</span><span>2. Bronze: parseo de paquetes</span><span>3. Silver: calidad y flujos</span>
+      <span>4. Variables del host + servicio IANA</span><span>5. Modelo Random Forest</span><span>6. Informe</span></div>
+  </div>
+</header>
+
+<main class="contenedor">
+  <section class="tarjeta" id="subida">
+    <h2>Analizar una captura</h2>
+    <div class="zona" id="zona">
+      <strong>Arrastre aquí su archivo o haga clic para elegirlo</strong>
+      <small>Formatos: .pcap, .pcapng, .cap o .pcap.gz · máximo 100 MB · tráfico IPv4</small>
+      <div id="elegido" class="nota" style="margin-top:8px"></div>
+    </div>
+    <input type="file" id="archivo" accept=".pcap,.pcapng,.cap,.gz" class="oculto">
+    <div class="fila">
+      <button id="boton" disabled>Analizar captura</button>
+      <span class="nota">El análisis tarda de 2 a 4 minutos: AWS Glue inicia un clúster de Spark para cada archivo.</span>
+    </div>
+    <div class="fila ejemplos" id="ejemplos"></div>
+  </section>
+
+  <section class="tarjeta oculto" id="progreso">
+    <h2 id="prog-titulo">Procesando…</h2>
+    <div class="barra"><div id="prog-barra"></div></div>
+    <ol class="progreso" id="prog-pasos">
+      <li data-p="subida">Subiendo el archivo a Amazon S3</li>
+      <li data-p="cola">Archivo recibido: iniciando el job de AWS Glue</li>
+      <li data-p="glue">Procesando en el pipeline (bronze → silver → modelo)</li>
+      <li data-p="fin">Generando el informe</li>
+    </ol>
+    <p class="nota" id="prog-nota"></p>
+    <div id="prog-error" class="error oculto"></div>
+  </section>
+
+  <section id="resultado" class="oculto"></section>
+</main>
+
+<footer class="contenedor">
+  Proyecto integrador Big Data y Analítica de Datos · UPAO 2026-20 · Datos de entrenamiento: Stratosphere Lab (CTU).
+  Los archivos subidos y sus resultados se eliminan automáticamente a las 24 horas.
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (n, d=0) => (n === null || n === undefined) ? "-" : Number(n).toLocaleString("es-PE", {maximumFractionDigits:d, minimumFractionDigits:d});
+let archivo = null, graficos = [];
+
+$("zona").onclick = () => $("archivo").click();
+$("archivo").onchange = (e) => elegir(e.target.files[0]);
+["dragenter","dragover"].forEach(ev => $("zona").addEventListener(ev, e => { e.preventDefault(); $("zona").classList.add("activa"); }));
+["dragleave","drop"].forEach(ev => $("zona").addEventListener(ev, e => { e.preventDefault(); $("zona").classList.remove("activa"); }));
+$("zona").addEventListener("drop", e => elegir(e.dataTransfer.files[0]));
+$("boton").onclick = () => archivo && analizar(archivo);
+
+function elegir(f) {
+  if (!f) return;
+  archivo = f;
+  $("elegido").textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`;
+  $("boton").disabled = false;
+}
+
+async function cargarEjemplos() {
+  try {
+    const r = await fetch("/api/ejemplos"); const l = await r.json();
+    if (l.length) $("ejemplos").innerHTML = "<span class='nota'>¿No tiene una captura? Descargue un ejemplo:</span>" +
+      l.map(e => `<a href="${esc(e.url)}">${esc(e.nombre)}</a><span class="nota">(${e.mb} MB)</span>`).join(" ");
+  } catch (e) {}
+}
+
+function paso(actual, pct, nota) {
+  const orden = ["subida","cola","glue","fin"];
+  document.querySelectorAll("#prog-pasos li").forEach(li => {
+    const i = orden.indexOf(li.dataset.p), j = orden.indexOf(actual);
+    li.className = i < j ? "hecho" : (i === j ? "actual" : "");
+  });
+  $("prog-barra").style.width = pct + "%";
+  if (nota !== undefined) $("prog-nota").textContent = nota;
+}
+
+function mostrarError(msg) {
+  $("prog-titulo").textContent = "No se pudo completar el análisis";
+  $("prog-error").textContent = msg; $("prog-error").classList.remove("oculto");
+  $("boton").disabled = false;
+}
+
+async function analizar(f) {
+  $("boton").disabled = true;
+  $("resultado").classList.add("oculto");
+  $("progreso").classList.remove("oculto"); $("prog-error").classList.add("oculto");
+  $("prog-titulo").textContent = "Procesando " + f.name;
+  paso("subida", 2, "");
+  try {
+    const r = await fetch("/api/subir", {method:"POST", headers:{"Content-Type":"application/json"},
+                                         body: JSON.stringify({nombre: f.name, tamano: f.size})});
+    const d = await r.json();
+    if (!r.ok) return mostrarError(d.error || "No se pudo iniciar la subida.");
+    await new Promise((ok, mal) => {
+      const x = new XMLHttpRequest(); x.open("PUT", d.url);
+      x.upload.onprogress = e => e.lengthComputable && paso("subida", 2 + 23 * e.loaded / e.total, `Subiendo… ${Math.round(100 * e.loaded / e.total)} %`);
+      x.onload = () => x.status < 300 ? ok() : mal(new Error("S3 respondió " + x.status));
+      x.onerror = () => mal(new Error("Error de red al subir el archivo"));
+      x.send(f);
+    });
+    location.hash = d.job_id;
+    consultar(d.job_id);
+  } catch (e) { mostrarError(e.message); }
+}
+
+async function consultar(id) {
+  $("progreso").classList.remove("oculto");
+  let d;
+  try { const r = await fetch("/api/resultado/" + encodeURIComponent(id)); d = await r.json(); }
+  catch (e) { return setTimeout(() => consultar(id), 5000); }
+  if (d.estado === "completado") { paso("fin", 100, ""); $("progreso").classList.add("oculto"); return mostrar(d); }
+  if (d.estado === "error" || d.estado === "no_encontrado") return mostrarError(d.error || "Error desconocido.");
+  const s = d.segundos || 0, t = `Tiempo transcurrido: ${Math.floor(s / 60)} min ${s % 60} s.`;
+  if (d.estado === "esperando_archivo") paso("cola", 30, t + " Esperando la confirmación del archivo en S3…");
+  else if (d.glue === "RUNNING") paso("glue", Math.min(92, 45 + s / 4), t + " Spark está procesando los paquetes.");
+  else paso("cola", 38, t + " AWS Glue está asignando los recursos (" + (d.glue || "en cola") + ").");
+  setTimeout(() => consultar(id), 5000);
+}
+
+function tabla(cols, filas, claseFila) {
+  return `<div class="tabla-scroll"><table><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>` +
+    filas.map(f => `<tr class="${claseFila ? claseFila(f) : ""}">${cols.map(c => `<td>${c[1](f)}</td>`).join("")}</tr>`).join("") +
+    "</tbody></table></div>";
+}
+
+function mostrar(r) {
+  graficos.forEach(g => g.destroy()); graficos = [];
+  const s = r.resumen, v = r.veredicto;
+  const ip = (a, p) => `<span class="mono">${esc(a)}${p !== null && p !== undefined ? ":" + p : ""}</span>`;
+  let h = `
+  <div class="veredicto v-${esc(v.nivel)}"><h2>${esc(v.titulo)}</h2><p>${esc(v.texto)}</p></div>
+  <div class="confianza"><b>Confianza ${esc(r.confianza.nivel)}:</b> ${esc(r.confianza.texto)}</div>
+  <section class="tarjeta">
+    <h2>Resumen de la captura <span class="nota">· ${esc(r.archivo)} · analizado ${esc(r.procesado_utc)} en ${num(r.segundos_totales)} s</span></h2>
+    <div class="kpis">
+      <div class="kpi"><span>Paquetes leídos</span><strong>${num(s.paquetes_leidos)}</strong></div>
+      <div class="kpi"><span>Flujos de red (60 s)</span><strong>${num(s.flujos)}</strong></div>
+      <div class="kpi alerta"><span>Flujos clasificados como botnet</span><strong>${num(s.flujos_anomalos)}</strong></div>
+      <div class="kpi alerta"><span>% de flujos anómalos</span><strong>${num(s.pct_anomalos, 1)} %</strong></div>
+      <div class="kpi"><span>Hosts de origen</span><strong>${num(s.hosts_origen)}</strong></div>
+      <div class="kpi alerta"><span>Hosts sospechosos</span><strong>${num(s.hosts_sospechosos)}</strong></div>
+    </div>
+    <p class="nota">Periodo de la captura: ${esc(s.inicio_captura)} a ${esc(s.fin_captura)} (${num(s.duracion_captura_s)} s).
+      Se muestran hasta 25 hosts y 25 flujos, los más relevantes primero.
+      Las reglas de umbral típicas de un SIEM habrían emitido <b>${num(s.alertas_reglas_umbral)}</b> alertas sobre estos mismos flujos
+      (${Object.entries(s.alertas_por_regla).map(([k, n]) => `${esc(k)}: ${num(n)}`).join(" · ")}).</p>
+  </section>
+  ${r.patrones && r.patrones.length ? `<section class="tarjeta">
+    <h2>Patrones detectados</h2>
+    <p class="nota">Rasgos que más se repiten en los flujos clasificados como botnet, comparados con el tráfico normal de entrenamiento.</p>
+    ${tabla([["Rasgo", p => esc(p.patron)], ["Flujos con este rasgo", p => num(p.flujos)],
+             ["Valor típico en esta captura", p => `<b>${esc(p.valor_tipico)}</b>`], ["Rango en tráfico normal", p => esc(p.rango_normal)]], r.patrones)}
+  </section>` : ""}
+  <section class="tarjeta">
+    <h2>Comportamiento en el tiempo</h2>
+    <div class="graficos"><div><canvas id="g-tiempo" height="140"></canvas></div><div><canvas id="g-proto" height="200"></canvas></div></div>
+  </section>
+  <section class="tarjeta">
+    <h2>Hosts de origen</h2>
+    <p class="nota">Cada fila es una dirección IP que envió tráfico. Se marcan en rojo las que tienen flujos clasificados como botnet.</p>
+    ${tabla([
+      ["IP de origen", f => ip(f.src_ip)], ["Flujos", f => num(f.flujos)], ["Flujos botnet", f => num(f.flujos_anomalos)],
+      ["Paquetes", f => num(f.paquetes)], ["Bytes", f => num(f.bytes)], ["Destinos distintos", f => num(f.destinos)],
+      ["Puertos destino", f => num(f.puertos_destino)], ["Máx. paquetes en 10 s", f => num(f.max_paquetes_10s)],
+      ["Prob. máxima", f => `<span class="prob">${num(f.probabilidad_max, 2)}</span>`]],
+      r.hosts, f => f.flujos_anomalos > 0 ? "anom" : "")}
+  </section>
+  <section class="tarjeta">
+    <h2>${esc(r.flujos_titulo)}</h2>
+    <p class="nota">Un flujo es la comunicación de un origen a un destino con el mismo protocolo y puertos dentro de un minuto.
+      La probabilidad es la salida del modelo (≥ 0.5 = botnet). Los motivos comparan el flujo con el tráfico normal y con la botnet de entrenamiento.</p>
+    ${tabla([
+      ["Origen", f => ip(f.src_ip, f.src_port)], ["Destino", f => ip(f.dst_ip, f.dst_port)],
+      ["Protocolo / servicio", f => `${esc(f.protocolo)}<br><span class="nota">${esc(f.servicio)}</span>`],
+      ["Minuto (UTC)", f => `<span class="mono">${esc(f.inicio)}</span>`],
+      ["Paquetes", f => num(f.paquetes)], ["Bytes", f => num(f.bytes)], ["Paq./s", f => num(f.pps, 1)],
+      ["Carga útil media", f => num(f.carga_util_media) + " B"],
+      ["Prob.", f => `<span class="prob">${num(f.probabilidad, 2)}</span>`],
+      ["Motivo", f => (f.reglas.length ? f.reglas.map(x => `<span class="chip gris">regla: ${esc(x)}</span>`).join("") : "") +
+                      (f.motivos.length ? `<ul class="motivos">${f.motivos.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : "")]],
+      r.flujos, f => f.anomalo ? "anom" : "")}
+  </section>
+  <section class="tarjeta">
+    <h2>Servicios involucrados</h2>
+    ${tabla([["Servicio (registro IANA)", f => esc(f.service_name)], ["Protocolo", f => esc(f.proto_name)],
+             ["Flujos", f => num(f.flujos)], ["Flujos botnet", f => num(f.anomalos)]], r.servicios, f => f.anomalos > 0 ? "anom" : "")}
+  </section>
+  <section class="tarjeta">
+    <h2>Cómo se procesó el archivo</h2>
+    ${tabla([["Etapa del pipeline", e => esc(e.etapa)], ["Filas resultantes", e => num(e.filas)], ["Segundos", e => num(e.segundos, 1)]], r.etapas)}
+    <p class="nota">Paquetes descartados por no ser IPv4 válido: ${num(s.paquetes_descartados)} · duplicados eliminados: ${num(s.duplicados_eliminados)}.</p>
+    <h3>Modelo</h3>
+    <p>${esc(r.modelo.nombre)}. Entrenado con ${esc(r.modelo.entrenado_con)}. ${esc(r.modelo.metricas_prueba)}.</p>
+    <p class="nota">${esc(r.modelo.alcance)}</p>
+  </section>`;
+  $("resultado").innerHTML = h;
+  $("resultado").classList.remove("oculto");
+  $("boton").disabled = !archivo;
+  if (window.Chart) {
+    graficos.push(new Chart($("g-tiempo"), {type:"bar", data:{labels:r.linea_tiempo.map(x => x.minuto), datasets:[
+      {label:"Flujos normales", data:r.linea_tiempo.map(x => x.flujos - x.anomalos), backgroundColor:"#8fb3d3"},
+      {label:"Flujos botnet", data:r.linea_tiempo.map(x => x.anomalos), backgroundColor:"#b8402f"}]},
+      options:{plugins:{title:{display:true, text:"Flujos por minuto (UTC)"}}, scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true}}}}));
+    graficos.push(new Chart($("g-proto"), {type:"bar", data:{labels:r.protocolos.map(x => x.proto_name), datasets:[
+      {label:"Normales", data:r.protocolos.map(x => x.flujos - (x.anomalos || 0)), backgroundColor:"#8fb3d3"},
+      {label:"Botnet", data:r.protocolos.map(x => x.anomalos || 0), backgroundColor:"#b8402f"}]},
+      options:{indexAxis:"y", plugins:{title:{display:true, text:"Flujos por protocolo"}}, scales:{x:{stacked:true}, y:{stacked:true}}}}));
+  }
+  $("resultado").scrollIntoView({behavior:"smooth"});
+}
+
+cargarEjemplos();
+if (location.hash.length > 1) consultar(location.hash.slice(1));
+</script>
+</body>
+</html>
