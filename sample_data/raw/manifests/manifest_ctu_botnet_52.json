@@ -1,0 +1,16 @@
+{
+ "capture_id": "ctu_botnet_52",
+ "source_file": "botnet-capture-20110818-bot-2.pcap",
+ "source_bytes": 4263638204,
+ "sha256": "a2f41aa220cfd37d7b408b29686e13b46a92ac0452428c79e24577e0425c4933",
+ "global_header_hex": "d4c3b2a1020004000000000000000000ffff000001000000",
+ "chunks": [
+  [
+   24,
+   20393712,
+   20000
+  ]
+ ],
+ "packets": 20000,
+ "sample": true
+}

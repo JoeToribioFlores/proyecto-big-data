@@ -1,0 +1,22 @@
+{
+  "ctu_normal_12": {
+    "descripcion": "Notebook Linux Debian en red xDSL: P2P (Deluge), mtr hacia google y navegación Chrome",
+    "zona_horaria_original": "CET (UTC+1)",
+    "ventana_valida_utc": ["2013-12-17T21:00:00", "2013-12-17T21:40:00"],
+    "fases": [
+      {"fase": "normal", "inicio_utc": "2013-12-17T21:00:00", "fin_utc": "2013-12-17T21:40:00", "etiqueta": 0}
+    ]
+  },
+  "ctu_botnet_52": {
+    "descripcion": "Escenario 11 de CTU-13: 3 VMs Windows XP infectadas con Rbot; ataque DoS ICMP",
+    "zona_horaria_original": "CEST (UTC+2)",
+    "ventana_valida_utc": ["2011-08-18T13:39:00", "2011-08-18T14:00:00"],
+    "fases": [
+      {"fase": "pre_infeccion", "inicio_utc": "2011-08-18T13:39:00", "fin_utc": "2011-08-18T13:48:28", "etiqueta": 0},
+      {"fase": "infeccion", "inicio_utc": "2011-08-18T13:48:28", "fin_utc": "2011-08-18T13:49:20", "etiqueta": 1},
+      {"fase": "post_infeccion", "inicio_utc": "2011-08-18T13:49:20", "fin_utc": "2011-08-18T13:52:39", "etiqueta": 1},
+      {"fase": "ataque_icmp", "inicio_utc": "2011-08-18T13:52:39", "fin_utc": "2011-08-18T13:54:44", "etiqueta": 1},
+      {"fase": "post_ataque", "inicio_utc": "2011-08-18T13:54:44", "fin_utc": "2011-08-18T14:00:00", "etiqueta": 1}
+    ]
+  }
+}

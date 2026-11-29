@@ -1,0 +1,16 @@
+{
+ "capture_id": "ctu_normal_12",
+ "source_file": "2013-12-17_capture1.pcap",
+ "source_bytes": 848104029,
+ "sha256": "58aceb8f3efdb20e5c14e9635fc3fb46b2be1af3a0b46bcb8852474903077981",
+ "global_header_hex": "d4c3b2a1020004000000000000000000ffff000001000000",
+ "chunks": [
+  [
+   24,
+   18601458,
+   20000
+  ]
+ ],
+ "packets": 20000,
+ "sample": true
+}

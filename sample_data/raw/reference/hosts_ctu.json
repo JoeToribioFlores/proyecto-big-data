@@ -1,0 +1,7 @@
+[
+  {"ip": "10.0.0.46", "capture_id": "ctu_normal_12", "role": "monitoreado_normal", "host_name": "notebook Debian", "os": "Linux Debian", "fuente": "README CTU-Normal-12"},
+  {"ip": "10.0.0.138", "capture_id": "ctu_normal_12", "role": "gateway", "host_name": "gateway xDSL", "os": null, "fuente": "README CTU-Normal-12"},
+  {"ip": "147.32.84.165", "capture_id": "ctu_botnet_52", "role": "infectado", "host_name": "SARUMAN", "os": "Windows XP", "fuente": "README CTU-Malware-Capture-Botnet-52"},
+  {"ip": "147.32.84.191", "capture_id": "ctu_botnet_52", "role": "infectado", "host_name": "SARUMAN1", "os": "Windows XP", "fuente": "README CTU-Malware-Capture-Botnet-52"},
+  {"ip": "147.32.84.192", "capture_id": "ctu_botnet_52", "role": "infectado", "host_name": "SARUMAN2", "os": "Windows XP", "fuente": "README CTU-Malware-Capture-Botnet-52"}
+]
