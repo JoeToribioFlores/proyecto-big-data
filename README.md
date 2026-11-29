@@ -292,7 +292,45 @@ pip install s3fs
 python -m streamlit run dashboard/app.py -- --data_root s3://$B/lake
 ```
 
-## 5. Eliminar todo en AWS
+## 5. Aplicación web
+
+`terraform apply` también crea una página pública donde cualquier persona sube un `.pcap`, `.pcapng`, `.cap` o `.pcap.gz` (hasta 100 MB) y recibe el análisis: veredicto, hosts y flujos sospechosos con sus IP y puertos, alertas de las reglas, servicios y línea de tiempo. El archivo pasa por las mismas etapas del pipeline (bronze → silver → reglas → modelo Random Forest) en el job de Glue `canvia-soc-09-inferencia`. El modelo ya entrenado con los datos completos va en la carpeta `modelo/`, así que la página funciona sin ejecutar antes el workflow.
+
+Flujo: página (API Gateway + Lambda) → subida directa a S3 `lake/uploads/` → evento S3 → job de Glue 09 → `lake/resultados/<id>/resultado.json` → página. Los archivos subidos y sus resultados se borran solos después de 1 día.
+
+Obtener el enlace (desde `infra/terraform`):
+
+```bash
+terraform output -raw app_url
+```
+
+Abrir ese enlace en el navegador, arrastrar una captura y esperar. Cada análisis tarda entre 2 y 4 minutos (la mayor parte es el arranque de Glue) y cuesta unos 0,05 USD. La página trae tres capturas de ejemplo para descargar y probar: `ejemplo_botnet.pcap.gz`, `ejemplo_normal.pcapng` y `ejemplo_mixto.pcap`.
+
+Si un análisis falla, revisar el error del job:
+
+```bash
+aws glue get-job-runs --job-name canvia-soc-09-inferencia --max-results 1 --query "JobRuns[0].[JobRunState,ErrorMessage]"
+```
+
+Probar el mismo análisis en local, sin AWS (después de la sección 2, desde `src` y con `DATA_ROOT=../lake_sample`). El resultado queda en `lake_sample/resultados/prueba/resultado.json`:
+
+```bash
+python 09_inferencia.py --upload_key ../app/ejemplos/ejemplo_mixto.pcap --job_id prueba --model_root ../modelo
+```
+
+Para apagar todo después de probar se usa la sección 6. Para volver a publicarla antes de una presentación, basta repetir desde `infra/terraform`:
+
+```bash
+terraform apply
+```
+
+```bash
+terraform output -raw app_url
+```
+
+El enlace cambia en cada despliegue, por eso hay que copiarlo de nuevo.
+
+## 6. Eliminar todo en AWS
 
 Para no generar costos, al terminar borramos todos los recursos creados:
 
