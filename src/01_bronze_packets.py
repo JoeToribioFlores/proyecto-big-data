@@ -12,7 +12,7 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from common import RunLog, parse_args, path, spark_session
-from pcap_parser import iter_pcap_records, parse_packet
+from pcap_parser import iter_records, parse_packet
 
 SCHEMA = T.StructType([
     T.StructField("capture_id", T.StringType()),
@@ -46,8 +46,8 @@ def parse_files(it):
         data = gzip.decompress(content) if fpath.endswith(".gz") else content
         cid = CAP_RE.search(fpath).group(1)
         chunk = os.path.basename(fpath)
-        for idx, ts, orig, incl, hdr in iter_pcap_records(data):
-            yield (cid, chunk, idx, ts, orig, incl) + parse_packet(hdr)
+        for idx, ts, orig, incl, hdr, linktype in iter_records(data):
+            yield (cid, chunk, idx, ts, orig, incl) + parse_packet(hdr, linktype)
 
 
 def main():

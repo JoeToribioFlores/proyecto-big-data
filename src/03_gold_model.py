@@ -10,6 +10,7 @@ import os
 
 from pyspark.sql import functions as F
 
+import features
 from common import RunLog, parse_args, path, spark_session
 
 
@@ -71,13 +72,7 @@ def main():
                     .withColumn("minuto", F.minute("minute_ts")))
 
     with log.stage("fact_flow"):
-        hw60 = (hw.groupBy("capture_id", "src_ip", F.date_trunc("minute", "window_start").alias("minute_ts"))
-                  .agg(F.max("n_dst_ips").alias("src_max_dst_ips_10s"),
-                       F.max("n_dst_ports").alias("src_max_dst_ports_10s"),
-                       F.max("n_pkts").alias("src_max_pkts_10s"),
-                       F.max("n_syn").alias("src_max_syn_10s")))
-        f = flows.withColumn("minute_ts", F.date_trunc("minute", "window_start"))
-        f = f.join(hw60, ["capture_id", "src_ip", "minute_ts"], "left")
+        f = features.add_host_context(flows, hw)
         fact = (f.withColumn("src_host_key", host_key(F.concat_ws("|", "capture_id", "src_ip"), salt))
                  .withColumn("dst_host_key", host_key(F.concat_ws("|", "capture_id", "dst_ip"), salt))
                  .withColumn("time_key", F.date_format("minute_ts", "yyyyMMddHHmm").cast("long"))
@@ -88,10 +83,8 @@ def main():
                          "n_pkts", "n_bytes", "duration_s", "pps", "bps", "iat_mean", "len_mean", "len_std",
                          "len_min", "len_max", "payload_mean", "syn_ratio", "ack_ratio", "rst_ratio",
                          "psh_ratio", "n_icmp_types",
-                         F.coalesce("src_max_dst_ips_10s", F.lit(0)).alias("src_max_dst_ips_10s"),
-                         F.coalesce("src_max_dst_ports_10s", F.lit(0)).alias("src_max_dst_ports_10s"),
-                         F.coalesce("src_max_pkts_10s", F.lit(0)).alias("src_max_pkts_10s"),
-                         F.coalesce("src_max_syn_10s", F.lit(0)).alias("src_max_syn_10s")))
+                         "src_max_dst_ips_10s", "src_max_dst_ports_10s", "src_max_pkts_10s",
+                         "src_max_syn_10s"))
 
     with log.stage("write"):
         g = lambda t: path(args, "gold", t)
