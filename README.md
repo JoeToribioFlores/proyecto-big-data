@@ -9,7 +9,7 @@ Curso Big Data y Analítica de Datos – UPAO 2026-20.
 | Opción | Enlace |
 |---|---|
 | Muestra para pruebas (incluida en el repo) | `sample_data/` – 20 000 paquetes reales de cada captura |
-| Datos completos (`data.zip`: 2 capturas PCAP + CSV de puertos IANA) | ENLACE_PENDIENTE |
+| Datos completos (`data.zip`: 2 capturas PCAP + CSV de puertos IANA) | ENLACE_DRIVE_PENDIENTE |
 
 ## Estructura
 
@@ -43,7 +43,11 @@ cd src
 python 01_bronze_packets.py
 python 02_silver_flows.py
 python 03_gold_model.py --hash_salt "mi-sal"
-python 04_train_models.py --folds 2
+python 04_preparar_datos.py
+python 04a_regresion_logistica.py --folds 2
+python 04b_random_forest.py --folds 2
+python 04c_gbt.py --folds 2
+python 04d_seleccion_modelo.py
 python 05_kpis.py
 python -m streamlit run ../dashboard/app.py -- --data_root ../lake_sample
 ```
@@ -54,7 +58,9 @@ Datos completos (descargar `data.zip` y descomprimir en la raíz del repo):
 python src/00_ingest_split.py --input data/2013-12-17_capture1.pcap data/botnet-capture-20110818-bot-2.pcap \
        --data_root ./lake --iana_csv data/service-names-port-numbers.csv
 export DATA_ROOT=../lake
-cd src && python 01_bronze_packets.py && python 02_silver_flows.py && python 03_gold_model.py --hash_salt "mi-sal" && python 04_train_models.py && python 05_kpis.py
+cd src && python 01_bronze_packets.py && python 02_silver_flows.py && python 03_gold_model.py --hash_salt "mi-sal" && python 04_preparar_datos.py && \
+  python 04a_regresion_logistica.py && python 04b_random_forest.py && python 04c_gbt.py && \
+  python 04d_seleccion_modelo.py && python 05_kpis.py
 ```
 
 ## Despliegue en AWS
@@ -78,5 +84,5 @@ cd infra/terraform && terraform destroy
 ```
 
 ## Equipo
-
-Melgarejo Ramos, Jose Manuel · Mondragón Tirado, Henry Alain · Solano Pérez, Gabriel Alejandro · Toribio Flores, Joe Alexis Manuel
+- Melgarejo Ramos, Jose Manuel
+- Toribio Flores, Joe Alexis Manuel

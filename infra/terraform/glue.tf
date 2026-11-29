@@ -18,7 +18,11 @@ locals {
     "01_bronze_packets" = { workers = var.glue_workers, timeout = 30, args = {} }
     "02_silver_flows"   = { workers = var.glue_workers, timeout = 30, args = {} }
     "03_gold_model"     = { workers = var.glue_workers, timeout = 20, args = { "--hash_salt_param" = aws_ssm_parameter.hash_salt.name } }
-    "04_train_models"   = { workers = var.glue_workers, timeout = 30, args = {} }
+    "04_preparar_datos"       = { workers = var.glue_workers, timeout = 15, args = {} }
+    "04a_regresion_logistica" = { workers = var.glue_workers, timeout = 30, args = {} }
+    "04b_random_forest"       = { workers = var.glue_workers, timeout = 30, args = {} }
+    "04c_gbt"                 = { workers = var.glue_workers, timeout = 30, args = {} }
+    "04d_seleccion_modelo"    = { workers = var.glue_workers, timeout = 15, args = {} }
     "05_kpis"           = { workers = var.glue_workers, timeout = 15, args = {} }
     "07_optimization"   = { workers = var.glue_workers, timeout = 30, args = {} }
     "08_scalability"    = { workers = var.glue_workers_escalabilidad, timeout = 120, args = { "--factors" = "1,10,100" } }
@@ -70,7 +74,7 @@ resource "aws_glue_job" "job" {
   }, each.value.args)
 }
 
-# ---------- Orquestación: workflow 01 -> 02 -> 03 -> 04 -> 05 -> crawler ----------
+# ---------- Orquestación: workflow 01 -> 02 -> 03 -> 04 -> 04a -> 04b -> 04c -> 04d -> 05 -> crawler ----------
 resource "aws_glue_workflow" "pipeline" {
   name        = "${var.prefijo}-pipeline"
   description = "PCAP -> bronze -> silver -> gold -> modelo -> KPIs -> catálogo"
@@ -89,8 +93,12 @@ locals {
   cadena = [
     ["01_bronze_packets", "02_silver_flows"],
     ["02_silver_flows", "03_gold_model"],
-    ["03_gold_model", "04_train_models"],
-    ["04_train_models", "05_kpis"],
+    ["03_gold_model", "04_preparar_datos"],
+    ["04_preparar_datos", "04a_regresion_logistica"],
+    ["04a_regresion_logistica", "04b_random_forest"],
+    ["04b_random_forest", "04c_gbt"],
+    ["04c_gbt", "04d_seleccion_modelo"],
+    ["04d_seleccion_modelo", "05_kpis"],
   ]
 }
 
